@@ -8,8 +8,8 @@ import (
 	"strings"
 
 	"errors"
-	subcanonical "github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
-	subconversion "github.com/MalenkiySolovey/solovey-host/subscriptions/conversion"
+	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
 )
 
 type ClientLink struct {

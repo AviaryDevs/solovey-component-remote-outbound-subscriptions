@@ -10,21 +10,58 @@ const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:32*1024*1024}).trim()
 assert.equal(process.env.GOWORK,'off','qualification requires GOWORK=off')
 assert.ok((process.env.GOFLAGS??'').split(/\s+/).every(flag=>!flag||flag==='-mod=readonly'),'source qualification rejects Go flag substitution')
-const identity='github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions'
+const projection='.github/solovey-sources.json'
+const transitionFile='provenance/module-path-transition.json'
+const {version,references,registryProjectionSHA256}=JSON.parse(fs.readFileSync(path.join(root,projection)))
+assert.equal(version,1)
+assert.equal(hash(JSON.stringify({version,references})),registryProjectionSHA256)
+const identity=references['component-remote-outbound-subscriptions.module'],host=references['host.module']
+assert.match(identity,/^github\.com\/[A-Za-z0-9-]+\/solovey-component-remote-outbound-subscriptions$/)
+assert.match(host,/^github\.com\/[A-Za-z0-9-]+\/solovey-host$/)
 const mod=JSON.parse(execFileSync('go',['mod','edit','-json'],{cwd:root,encoding:'utf8'}))
 assert.equal(mod.Module.Path,identity)
 assert.ok(!(mod.Replace??[]).length,'source module replacements are forbidden')
-assert.deepEqual(Object.fromEntries((mod.Require??[]).map(item=>[item.Path,item.Version])),{'github.com/MalenkiySolovey/solovey-host':'v0.10.0'},'unreviewed module requirements')
+assert.deepEqual(Object.fromEntries((mod.Require??[]).map(item=>[item.Path,item.Version])),{[host]:'v0.12.10'},'unreviewed module requirements')
 const source=JSON.parse(fs.readFileSync(path.join(root,'SOURCE_PROVENANCE.json')))
 assert.equal(source.schema,'solovey.component.source-provenance/v1')
 assert.equal(source.component,'remote-outbound-subscriptions')
 assert.match(source.originalCommit,/^[a-f0-9]{40}$/)
 assert.equal(hash(fs.readFileSync(path.join(root,'LICENSE'))),source.licenseSHA256,'original license changed')
 git(['merge-base','--is-ancestor',source.filteredHistoryCommit,'HEAD'])
-const checked=new Set(['SOURCE_PROVENANCE.json'])
+const base='89601beab5c460730d8ab60413493dd3a875fe2b'
+const baselineBlob=name=>execFileSync('git',['show',`${base}:${name}`],{cwd:root})
+git(['merge-base','--is-ancestor',base,'HEAD'])
+assert.deepEqual(fs.readFileSync(path.join(root,'SOURCE_PROVENANCE.json')),baselineBlob('SOURCE_PROVENANCE.json'),'extraction evidence changed')
+const sourceURL=new URL(source.originalRepository)
+assert.equal(sourceURL.origin,'https://github.com')
+const legacy=/^\/([A-Za-z0-9-]+)\/solovey-ui$/.exec(sourceURL.pathname)?.[1]
+assert.ok(legacy,'missing the original source authority')
+const knownModules=new Set([identity,host])
+const reviewed=JSON.parse(fs.readFileSync(path.join(root,transitionFile)))
+assert.deepEqual(Object.keys(reviewed).sort(),['authoredFiles','version'])
+assert.equal(reviewed.version,1)
+assert.deepEqual(Object.keys(reviewed.authoredFiles).sort(),['.github/workflows/source.yml','go.mod','go.sum','scripts/check-frontend.mjs','scripts/check-source.mjs'])
+const checked=new Set(['SOURCE_PROVENANCE.json',projection,transitionFile])
 function verify(name,expected){
  assert.ok(name&&!name.includes('..')&&!path.isAbsolute(name))
- assert.equal(hash(fs.readFileSync(path.join(root,name))),expected,`source drift: ${name}`)
+ const bytes=fs.readFileSync(path.join(root,name))
+ if(Object.hasOwn(reviewed.authoredFiles,name)){
+  assert.equal(hash(baselineBlob(name)),expected,`historical source drift: ${name}`)
+  assert.equal(hash(bytes),reviewed.authoredFiles[name],`reviewed namespace change drift: ${name}`)
+ }else{
+  let original=bytes
+  const restore=module=>knownModules.has(module)?`github.com/${legacy}/${module.split('/')[2]}`:module
+  if(name.endsWith('.go')){
+   const text=bytes.toString('utf8')
+   for(const module of knownModules)assert.ok(!text.includes(restore(module)),`old module path: ${name}`)
+   const imports=/(^[ \t]*(?:import[ \t]+)?(?:[.\w]+[ \t]+)?")(github\.com\/[A-Za-z0-9-]+\/solovey-[a-z0-9-]+)(?=\/|")/gm
+   original=text.replace(imports,(_match,lead,module)=>lead+restore(module))
+   if(name==='architecture/source_test.go')original=original.replace(/github\.com\/[A-Za-z0-9-]+\/solovey-[a-z0-9-]+(?=\/|")/g,restore)
+  }else if(name==='README.md'){
+   original=bytes.toString('utf8').replace(/(?<=^The Go module is `)github\.com\/[A-Za-z0-9-]+\/solovey-[a-z0-9-]+(?=`)/m,restore)
+  }
+  assert.equal(hash(original),expected,`source drift: ${name}`)
+ }
  assert.ok(!checked.has(name),`duplicate source mapping: ${name}`)
  checked.add(name)
 }
@@ -36,11 +73,11 @@ assert.ok(!tracked.some(name=>name.includes('node_modules/')||name.startsWith('.
 const output=execFileSync('go',['list','-deps','-test','-json','./...'],{cwd:root,encoding:'utf8',maxBuffer:24*1024*1024})
 const packages=(output.match(/^{[\s\S]*?^}/gm)??[]).map(JSON.parse)
 assert.ok(packages.length>0)
-const allowed=new Set([identity,'github.com/MalenkiySolovey/solovey-host','golang.org/x/sys'])
+const allowed=new Set([identity,host,'golang.org/x/sys'])
 for(const pkg of packages)if(pkg.Module){assert.ok(allowed.has(pkg.Module.Path),`unapproved dependency ${pkg.ImportPath}`);assert.ok(!pkg.Module.Replace,'source module substitution')}
 for(const name of tracked.filter(name=>/\.(go|ts|vue)$/.test(name))) {
  const text=fs.readFileSync(path.join(root,name),'utf8')
- assert.ok(!text.includes('github.com/MalenkiySolovey/solovey-ui/'),`private Product dependency: ${name}`)
+ assert.ok(!/github\.com\/[^/]+\/solovey-ui\//i.test(text),`private Product dependency: ${name}`)
  assert.ok(!/from\s+['"]@\//.test(text),`private UI import: ${name}`)
  assert.ok(!/\b(?:M[026][A-C]?|R7|Wave|Phase|Goal)[-_]\w+/.test(text),`development-stage identifier: ${name}`)
 }

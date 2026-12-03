@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	hostoutbounds "github.com/MalenkiySolovey/solovey-host/outbounds"
+	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 )
 
 func GroupCheckTags(connection RemoteOutboundConnection, connections []RemoteOutboundConnection, tagMap map[string]string) []string {

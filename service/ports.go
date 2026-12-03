@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 	"strings"
 )
 

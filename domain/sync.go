@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/MalenkiySolovey/solovey-host/hostref"
-	hostoutbounds "github.com/MalenkiySolovey/solovey-host/outbounds"
+	"github.com/AviaryDevs/solovey-host/hostref"
+	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 )
 
 func SyncConnectionToOutbound(tx Store, connection *RemoteOutboundConnection, requireUsable bool) error {

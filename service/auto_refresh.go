@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 )
 
 var refreshMu sync.Mutex

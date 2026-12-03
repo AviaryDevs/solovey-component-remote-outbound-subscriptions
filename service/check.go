@@ -4,7 +4,7 @@ package remotesubservice
 
 import (
 	"context"
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 )
 
 func (s *Service) CheckConnection(ctx context.Context, id uint, target string) (*remotesub.CheckResult, error) {

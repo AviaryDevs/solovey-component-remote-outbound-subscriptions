@@ -4,7 +4,7 @@ package remote
 
 import (
 	"errors"
-	"github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
+	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 	"testing"
 )
 

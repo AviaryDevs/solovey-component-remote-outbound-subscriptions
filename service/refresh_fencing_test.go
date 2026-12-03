@@ -5,7 +5,7 @@ package remotesubservice
 import (
 	"context"
 	"errors"
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 	"strings"
 	"testing"
 )

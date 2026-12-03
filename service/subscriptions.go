@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	subconversion "github.com/MalenkiySolovey/solovey-host/subscriptions/conversion"
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 )
 
 type Settings interface {
