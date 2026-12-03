@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	hostoutbounds "github.com/MalenkiySolovey/solovey-host/outbounds"
+	hostoutbounds "github.com/AviaryDevs/solovey-host/outbounds"
 	"strings"
 )
 

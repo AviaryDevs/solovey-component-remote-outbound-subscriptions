@@ -9,10 +9,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/MalenkiySolovey/solovey-host/redact"
-	"github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
-	subconversion "github.com/MalenkiySolovey/solovey-host/subscriptions/conversion"
-	"github.com/MalenkiySolovey/solovey-host/subscriptions/parseport"
+	"github.com/AviaryDevs/solovey-host/redact"
+	"github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
+	"github.com/AviaryDevs/solovey-host/subscriptions/parseport"
 )
 
 type FetchOptions struct {

@@ -1,5 +1,5 @@
-module github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions
+module github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions
 
 go 1.26.11
 
-require github.com/MalenkiySolovey/solovey-host v0.10.0
+require github.com/AviaryDevs/solovey-host v0.12.10

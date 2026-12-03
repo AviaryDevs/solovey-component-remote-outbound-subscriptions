@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	subcanonical "github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
+	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 )
 
 func TestSanitizeTagPrefixKeepsReadableUnicode(t *testing.T) {

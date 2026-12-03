@@ -3,7 +3,7 @@
 package remote
 
 import (
-	subcanonical "github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
+	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 	"strings"
 )
 

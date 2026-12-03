@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	subcanonical "github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
+	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 )
 
 var ErrRefreshIdentityAmbiguous = errors.New("MANUAL_MAPPING_REQUIRED: source endpoint identity is ambiguous")

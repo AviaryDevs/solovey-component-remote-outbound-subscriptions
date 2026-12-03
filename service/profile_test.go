@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	subcanonical "github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	subcanonical "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 )
 
 func TestCollectedProfileGroupsCharacteristicsWithSourceTags(t *testing.T) {

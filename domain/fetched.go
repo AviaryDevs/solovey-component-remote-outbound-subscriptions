@@ -2,7 +2,7 @@
 
 package remote
 
-import "github.com/MalenkiySolovey/solovey-host/subscriptions/canonical"
+import "github.com/AviaryDevs/solovey-host/subscriptions/canonical"
 
 type FormatResult struct {
 	Format    string                   `json:"format"`

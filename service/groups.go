@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 )
 
 type BulkGroupResult struct {

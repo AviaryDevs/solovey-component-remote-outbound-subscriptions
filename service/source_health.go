@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	remotesub "github.com/MalenkiySolovey/solovey-component-remote-outbound-subscriptions/domain"
+	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
 )
 
 const healthSourceBatch = 32
