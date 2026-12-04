@@ -3,7 +3,7 @@
   "references": {
     "component-remote-outbound-subscriptions.module": "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions",
     "host.module": "github.com/AviaryDevs/solovey-host",
-    "product.fixtureRepository": "MalenkiySolovey/solovey-ui"
+    "product.fixtureRepository": "AviaryDevs/solovey-ui"
   },
-  "registryProjectionSHA256": "cd9f4cbcc488db73fee0838c0a00e5988f0bf9d2a3dafe79c50e9c6111755d76"
+  "registryProjectionSHA256": "eb6669b9deecdda38cdb722a8acdc420f11ce7c44ca7e12bcde4ce5c49f65996"
 }
