@@ -41,7 +41,8 @@ const reviewed=JSON.parse(fs.readFileSync(path.join(root,transitionFile)))
 assert.deepEqual(Object.keys(reviewed).sort(),['authoredFiles','version'])
 assert.equal(reviewed.version,1)
 assert.deepEqual(Object.keys(reviewed.authoredFiles).sort(),['.github/workflows/source.yml','go.mod','go.sum','scripts/check-frontend.mjs','scripts/check-source.mjs'])
-const checked=new Set(['SOURCE_PROVENANCE.json',projection,transitionFile])
+const transferFile='owner-transfer.json'
+const checked=new Set(['SOURCE_PROVENANCE.json',projection,transitionFile,transferFile])
 function verify(name,expected){
  assert.ok(name&&!name.includes('..')&&!path.isAbsolute(name))
  const bytes=fs.readFileSync(path.join(root,name))
@@ -67,6 +68,17 @@ function verify(name,expected){
 }
 for(const item of source.files)verify(item.destination,item.destinationSHA256)
 for(const [name,expected] of Object.entries(source.authoredFiles))verify(name,expected)
+const transfer=JSON.parse(fs.readFileSync(path.join(root,transferFile)))
+assert.equal(transfer.version,1)
+for(const sha of [transfer.sourceCommit,transfer.filteredHistory,transfer.relocation])assert.match(sha,/^[a-f0-9]{40}$/)
+git(['merge-base','--is-ancestor',transfer.filteredHistory,transfer.relocation])
+git(['merge-base','--is-ancestor',transfer.relocation,'HEAD'])
+assert.deepEqual(Object.keys(transfer.adapted).sort(),Object.values(transfer.files).sort())
+for(const [original,relocated] of Object.entries(transfer.files)){
+ assert.equal(git(['rev-parse',transfer.filteredHistory+':'+original]),git(['rev-parse',transfer.relocation+':'+relocated]),relocated)
+ assert.equal(hash(fs.readFileSync(path.join(root,relocated))),transfer.adapted[relocated],'reviewed settings adaptation drift: '+relocated)
+ checked.add(relocated)
+}
 const tracked=git(['ls-files','-z']).split('\0').filter(Boolean)
 assert.deepEqual([...checked].sort(),[...tracked].sort(),'every tracked file needs a reviewed source identity')
 assert.ok(!tracked.some(name=>name.includes('node_modules/')||name.startsWith('.frontend-check/')||name.startsWith('components/')),'generated or retired Product source included')

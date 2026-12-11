@@ -3,10 +3,7 @@
 // Package settings owns Remote Outbound Subscriptions setting keys and defaults.
 package settings
 
-import (
-	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
-	"github.com/AviaryDevs/solovey-ui/service"
-)
+import subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
 
 const (
 	GroupAdaptationKey  = "subRemoteGroupAdaptation"
@@ -25,14 +22,4 @@ func AllKeys() []string {
 		GroupAdaptationKey,
 		ConversionPolicyKey,
 	}
-}
-
-type Reader struct{}
-
-func (Reader) GetRemoteGroupAdaptation() (string, error) {
-	return (&service.SettingService{}).GetComponentSettingString(GroupAdaptationKey)
-}
-
-func (Reader) GetRemoteConversionPolicy() (string, error) {
-	return (&service.SettingService{}).GetComponentSettingString(ConversionPolicyKey)
 }
