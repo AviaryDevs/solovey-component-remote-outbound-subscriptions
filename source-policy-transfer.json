@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "sourceRepository": "AviaryDevs/solovey-ui",
+  "sourceCommit": "532a23d842d06ddd93753bbe0cff6758d902da0d",
+  "filteredHistory": "4d23bff4998c8656474f0404ce8837a4bb463698",
+  "relocation": "4415e3adef4a8f1921b6c93e26a31acd1b61aa2a",
+  "files": {
+    "components/remote-outbound-subscriptions/domain/source_file.go": "domain/source_file.go",
+    "components/remote-outbound-subscriptions/domain/source_headers.go": "domain/source_headers.go",
+    "components/remote-outbound-subscriptions/domain/source_health.go": "domain/source_health.go"
+  },
+  "adapted": {
+    "domain/source_file.go": "4941452888da10f846a7f1183b6361605bea5f06cae0b60c02b4ca3411846261",
+    "domain/source_headers.go": "6ef9093121a5c92a9dbac327ca73b90f7c4a3e2ec1741f1a2617580e221ba9cf",
+    "domain/source_health.go": "28607ff2d732b1c808e7191792563487a9862cb598efdc66737abe07946938ed"
+  },
+  "amended": {
+    "architecture/source_test.go": "2415829b152a2410a481dd7b68b10b63b4122b78fae3686c8d7c799d835620ec",
+    "service/ports.go": "88a892be3b264ff69757b5393e6fe35a8e95ec6069121581392e416fee458f9c",
+    "service/source_health.go": "e011fa23ef035b24fc6e72abc0159753d0050762ee8f626a6182c659fb1493d0",
+    "service/subscriptions.go": "3b33dc813438ab056cd755fc94a31a19ce86f389fe0806328fb27eb11a0389de"
+  },
+  "tests": {
+    "domain/source_policies_test.go": "35a9d1754a9cd413ec50d12b072cf01e4655245452aa95528425b762cca96204"
+  }
+}
