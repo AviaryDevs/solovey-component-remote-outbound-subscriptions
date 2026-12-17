@@ -21,7 +21,7 @@ assert.match(host,/^github\.com\/[A-Za-z0-9-]+\/solovey-host$/)
 const mod=JSON.parse(execFileSync('go',['mod','edit','-json'],{cwd:root,encoding:'utf8'}))
 assert.equal(mod.Module.Path,identity)
 assert.ok(!(mod.Replace??[]).length,'source module replacements are forbidden')
-assert.deepEqual(Object.fromEntries((mod.Require??[]).map(item=>[item.Path,item.Version])),{[host]:'v0.12.10'},'unreviewed module requirements')
+assert.deepEqual(Object.fromEntries((mod.Require??[]).map(item=>[item.Path,item.Version])),{[host]:'v0.12.12'},'unreviewed module requirements')
 const source=JSON.parse(fs.readFileSync(path.join(root,'SOURCE_PROVENANCE.json')))
 assert.equal(source.schema,'solovey.component.source-provenance/v1')
 assert.equal(source.component,'remote-outbound-subscriptions')
@@ -42,10 +42,29 @@ assert.deepEqual(Object.keys(reviewed).sort(),['authoredFiles','version'])
 assert.equal(reviewed.version,1)
 assert.deepEqual(Object.keys(reviewed.authoredFiles).sort(),['.github/workflows/source.yml','go.mod','go.sum','scripts/check-frontend.mjs','scripts/check-source.mjs'])
 const transferFile='owner-transfer.json'
-const checked=new Set(['SOURCE_PROVENANCE.json',projection,transitionFile,transferFile])
+const policyFile='source-policy-transfer.json'
+const policy=JSON.parse(fs.readFileSync(path.join(root,policyFile)))
+assert.equal(policy.version,1)
+assert.equal(policy.sourceRepository,'AviaryDevs/solovey-ui')
+for(const sha of [policy.sourceCommit,policy.filteredHistory,policy.relocation])assert.match(sha,/^[a-f0-9]{40}$/)
+const acceptedOwner='c1a00715e6a68ee4ade5f9de808b6d5972dbc63e'
+git(['merge-base','--is-ancestor',acceptedOwner,'HEAD'])
+git(['merge-base','--is-ancestor',policy.filteredHistory,policy.relocation])
+git(['merge-base','--is-ancestor',policy.relocation,'HEAD'])
+assert.deepEqual(Object.keys(policy.amended).sort(),['architecture/source_test.go','service/ports.go','service/source_health.go','service/subscriptions.go'])
+assert.deepEqual(Object.keys(policy.tests),['domain/source_policies_test.go'])
+assert.deepEqual(Object.keys(policy.adapted).sort(),Object.values(policy.files).sort())
+const checked=new Set(['SOURCE_PROVENANCE.json',projection,transitionFile,transferFile,policyFile])
+const amended=new Set()
 function verify(name,expected){
  assert.ok(name&&!name.includes('..')&&!path.isAbsolute(name))
- const bytes=fs.readFileSync(path.join(root,name))
+ const current=fs.readFileSync(path.join(root,name))
+ let bytes=current
+ if(Object.hasOwn(policy.amended,name)){
+  assert.equal(hash(current),policy.amended[name],`reviewed policy integration drift: ${name}`)
+  bytes=execFileSync('git',['show',`${acceptedOwner}:${name}`],{cwd:root})
+  amended.add(name)
+ }
  if(Object.hasOwn(reviewed.authoredFiles,name)){
   assert.equal(hash(baselineBlob(name)),expected,`historical source drift: ${name}`)
   assert.equal(hash(bytes),reviewed.authoredFiles[name],`reviewed namespace change drift: ${name}`)
@@ -77,6 +96,17 @@ assert.deepEqual(Object.keys(transfer.adapted).sort(),Object.values(transfer.fil
 for(const [original,relocated] of Object.entries(transfer.files)){
  assert.equal(git(['rev-parse',transfer.filteredHistory+':'+original]),git(['rev-parse',transfer.relocation+':'+relocated]),relocated)
  assert.equal(hash(fs.readFileSync(path.join(root,relocated))),transfer.adapted[relocated],'reviewed settings adaptation drift: '+relocated)
+ checked.add(relocated)
+}
+assert.deepEqual([...amended].sort(),Object.keys(policy.amended).sort())
+for(const [original,relocated] of Object.entries(policy.files)){
+ assert.ok(original.startsWith('components/remote-outbound-subscriptions/domain/'))
+ assert.match(relocated,/^domain\/source_(?:file|headers|health)\.go$/)
+ assert.equal(git(['rev-parse',`${policy.filteredHistory}:${original}`]),git(['rev-parse',`${policy.relocation}:${relocated}`]),relocated)
+}
+for(const [relocated,expected] of Object.entries({...policy.adapted,...policy.tests})){
+ assert.ok(!checked.has(relocated),`duplicate policy source: ${relocated}`)
+ assert.equal(hash(fs.readFileSync(path.join(root,relocated))),expected,`reviewed policy source drift: ${relocated}`)
  checked.add(relocated)
 }
 const tracked=git(['ls-files','-z']).split('\0').filter(Boolean)

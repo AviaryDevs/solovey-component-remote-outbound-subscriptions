@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
 	remotesub "github.com/AviaryDevs/solovey-component-remote-outbound-subscriptions/domain"
+	subconversion "github.com/AviaryDevs/solovey-host/subscriptions/conversion"
 )
 
 type Settings interface {
@@ -119,7 +119,7 @@ func (s *Service) SaveSubscription(input remotesub.RemoteOutboundSubscription, e
 		if input.Url != "" || input.UserAgent != "" {
 			return nil, serviceError("FILE_SUBSCRIPTION_FETCH_OPTIONS_NOT_ALLOWED")
 		}
-		if err := s.Security.ValidateSourceFilePath(input.SourcePath); err != nil {
+		if err := remotesub.ValidateSourceFilePath(input.SourcePath); err != nil {
 			return nil, err
 		}
 	} else if input.SourcePath != "" {

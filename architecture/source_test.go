@@ -58,7 +58,9 @@ func TestPortableSubscriptionSourceHasNoBackendAuthority(t *testing.T) {
 			if !ok {
 				return true
 			}
-			if qualifier, ok := selector.X.(*ast.Ident); ok && imports[qualifier.Name] == "net/http" {
+			// Header-name canonicalization is data-only; no HTTP execution is permitted.
+			if qualifier, ok := selector.X.(*ast.Ident); ok && imports[qualifier.Name] == "net/http" &&
+				(selector.Sel.Name != "CanonicalHeaderKey" || filepath.Clean(path) != filepath.Join(source, "domain", "source_headers.go")) {
 				t.Errorf("feature executes HTTP rather than consuming Backend transport: %s", path)
 			}
 			if selector.Sel.Name == "Do" {

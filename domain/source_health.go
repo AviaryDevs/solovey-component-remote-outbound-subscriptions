@@ -9,9 +9,7 @@ import (
 	"strings"
 	"time"
 
-	coreruntime "github.com/AviaryDevs/solovey-runtime/core/runtime"
-	"github.com/AviaryDevs/solovey-ui/internal/entities/jsonvalue"
-	subexternal "github.com/AviaryDevs/solovey-ui/internal/subscriptions/external"
+	"github.com/AviaryDevs/solovey-host/jsonvalue"
 )
 
 var ErrSourceHealthCheck = errors.New("SUBSCRIPTION_HEALTH_CHECK_INVALID")
@@ -68,7 +66,9 @@ func ParseSourceHealthCheck(raw json.RawMessage) (SourceHealthCheck, error) {
 	return policy, nil
 }
 
-func PrepareSourceHealthCheck(raw json.RawMessage) (json.RawMessage, error) {
+// PrepareSourceHealthCheck normalizes the saved feature policy. The caller
+// supplies its URL admission for enabled probes.
+func PrepareSourceHealthCheck(raw json.RawMessage, validateURL func(string) error) (json.RawMessage, error) {
 	if len(raw) == 0 {
 		return nil, nil
 	}
@@ -76,20 +76,8 @@ func PrepareSourceHealthCheck(raw json.RawMessage) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	if policy.Enabled && subexternal.ValidateURL(policy.URL) != nil {
+	if policy.Enabled && (validateURL == nil || validateURL(policy.URL) != nil) {
 		return nil, ErrSourceHealthCheck
 	}
 	return json.Marshal(policy)
-}
-
-func projectSourceHealth(s *RemoteOutboundSubscription) error {
-	policy, err := ParseSourceHealthCheck(s.HealthCheck)
-	if err != nil {
-		return err
-	}
-	s.HealthTargetID = ""
-	if policy.Enabled {
-		s.HealthTargetID = coreruntime.ProbeTargetID(policy.URL)
-	}
-	return nil
 }

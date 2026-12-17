@@ -5,8 +5,6 @@ package remote
 import (
 	"context"
 	"errors"
-	"io"
-	"os"
 	"path/filepath"
 	"strings"
 )
@@ -23,40 +21,33 @@ func ValidateSourceFilePath(path string) error {
 	return nil
 }
 
-func fetchHostFileSource(ctx context.Context, path string, options FetchOptions) (*FetchedSubscription, error) {
+// FetchHostFileSource collects an admitted local source through the caller's
+// bounded file reader.
+// It never consults the URL transport, and parser/OS errors stay private.
+func FetchHostFileSource(ctx context.Context, path string, options FetchOptions, read func(context.Context, string, int64) ([]byte, error)) (*FetchedSubscription, error) {
 	if err := ValidateSourceFilePath(path); err != nil {
 		return nil, err
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	// Reject special files before opening: a FIFO/device is not a bounded
-	// subscription source. Check the opened file again before reading it.
-	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > MaxInlineSourceBytes {
+	if read == nil {
 		return nil, ErrSourceFileRead
 	}
-	file, err := os.Open(path)
+	raw, err := read(ctx, path, MaxInlineSourceBytes)
 	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return nil, err
+		}
 		return nil, ErrSourceFileRead
 	}
-	defer file.Close()
-	before, err := file.Stat()
-	if err != nil || !before.Mode().IsRegular() || before.Size() == 0 || before.Size() > MaxInlineSourceBytes {
-		return nil, ErrSourceFileRead
-	}
-	raw, err := io.ReadAll(io.LimitReader(file, MaxInlineSourceBytes+1))
-	if err != nil || len(raw) == 0 || len(raw) > MaxInlineSourceBytes {
-		return nil, ErrSourceFileRead
-	}
-	after, err := file.Stat()
-	if err != nil || before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) || int64(len(raw)) != after.Size() {
+	if len(raw) == 0 || len(raw) > MaxInlineSourceBytes {
 		return nil, ErrSourceFileRead
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	fetched, err := parseFetchedSubscriptionWithOptionsContext(ctx, string(raw), options)
+	fetched, err := ParseFetchedSubscriptionWithOptionsContext(ctx, string(raw), options)
 	if err != nil {
 		// Parser errors may quote source data. File contents, paths and native
 		// OS errors must not disclose credentials through refresh status.

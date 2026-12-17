@@ -72,7 +72,7 @@ func (s *Service) ProbeDueSubscriptionsContext(ctx context.Context, schedule *He
 			break
 		}
 		schedule.after = source.Id
-		policy, err := s.Security.ParseSourceHealthCheck(source.HealthCheck)
+		policy, err := remotesub.ParseSourceHealthCheck(source.HealthCheck)
 		if err != nil || !policy.Enabled {
 			continue
 		}

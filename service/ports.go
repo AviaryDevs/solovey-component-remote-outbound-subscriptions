@@ -32,9 +32,7 @@ type Effects interface {
 type SourceSecurity interface {
 	PrepareDialerOverride(json.RawMessage) (json.RawMessage, error)
 	PrepareSourceHealthCheck(json.RawMessage) (json.RawMessage, error)
-	ParseSourceHealthCheck(json.RawMessage) (remotesub.SourceHealthCheck, error)
 	ValidateSubscriptionURL(string) error
-	ValidateSourceFilePath(string) error
 	ApplySourceContent(context.Context, Store, *remotesub.RemoteOutboundSubscription, json.RawMessage, remotesub.FetchOptions) error
 	ApplySourceHeaders(Store, *remotesub.RemoteOutboundSubscription, json.RawMessage) error
 	ProjectSourceContent(*remotesub.RemoteOutboundSubscription) error
