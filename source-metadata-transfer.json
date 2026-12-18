@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "sourceRepository": "AviaryDevs/solovey-ui",
+  "sourceCommit": "6323d6bfaf11710120e40ffa4e0fa1042fe9d96d",
+  "filteredHistory": "d61b12b6f9fde1c05c24a9335a8bdc256615800c",
+  "relocation": "3a383ae9ae522b8f5a2f850c5cec29cfa9f34e48",
+  "files": {
+    "components/remote-outbound-subscriptions/domain/outbound_metadata.go": "domain/outbound_metadata.go"
+  },
+  "adapted": {
+    "domain/outbound_metadata.go": "12e562b94ef80ca3b32e1fbdc67a9439295c5b9f7efcb54c5835b2075294d48a"
+  },
+  "tests": {
+    "domain/outbound_metadata_test.go": "397e21bec84e627c15913b684e39b6a36c7ef8c8b94037a55aedacc5c4fd4c42"
+  }
+}

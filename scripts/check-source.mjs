@@ -109,6 +109,25 @@ for(const [relocated,expected] of Object.entries({...policy.adapted,...policy.te
  assert.equal(hash(fs.readFileSync(path.join(root,relocated))),expected,`reviewed policy source drift: ${relocated}`)
  checked.add(relocated)
 }
+const metadataFile='source-metadata-transfer.json'
+const metadata=JSON.parse(fs.readFileSync(path.join(root,metadataFile)))
+assert.equal(metadata.version,1)
+assert.equal(metadata.sourceRepository,'AviaryDevs/solovey-ui')
+for(const sha of [metadata.sourceCommit,metadata.filteredHistory,metadata.relocation])assert.match(sha,/^[a-f0-9]{40}$/)
+git(['merge-base','--is-ancestor',metadata.filteredHistory,metadata.relocation])
+git(['merge-base','--is-ancestor',metadata.relocation,'HEAD'])
+const metadataPath='domain/outbound_metadata.go'
+assert.deepEqual(metadata.files,{['components/remote-outbound-subscriptions/'+metadataPath]:metadataPath})
+assert.deepEqual(Object.keys(metadata.adapted),[metadataPath])
+assert.deepEqual(Object.keys(metadata.tests),['domain/outbound_metadata_test.go'])
+const original=Object.keys(metadata.files)[0]
+assert.equal(git(['rev-parse',metadata.filteredHistory+':'+original]),git(['rev-parse',metadata.relocation+':'+metadataPath]),metadataPath)
+checked.add(metadataFile)
+for(const [name,expected] of Object.entries({...metadata.adapted,...metadata.tests})){
+ assert.ok(!checked.has(name),'duplicate metadata source: '+name)
+ assert.equal(hash(fs.readFileSync(path.join(root,name))),expected,'reviewed metadata source drift: '+name)
+ checked.add(name)
+}
 const tracked=git(['ls-files','-z']).split('\0').filter(Boolean)
 assert.deepEqual([...checked].sort(),[...tracked].sort(),'every tracked file needs a reviewed source identity')
 assert.ok(!tracked.some(name=>name.includes('node_modules/')||name.startsWith('.frontend-check/')||name.startsWith('components/')),'generated or retired Product source included')
