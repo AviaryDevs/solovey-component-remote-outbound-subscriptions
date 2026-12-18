@@ -2,29 +2,16 @@
 
 package remote
 
-import (
-	"github.com/AviaryDevs/solovey-backend/storage/model"
-	"gorm.io/gorm"
-)
-
-func AnnotateManagedOutboundMetadata(tx *gorm.DB, outbounds []map[string]interface{}) error {
-	if len(outbounds) == 0 {
-		return nil
-	}
-	ids, tags, byID, byTag := outboundMetadataTargets(outbounds)
-	if err := annotateMissingOutboundMetadata(tx, ids, tags, byID, byTag); err != nil {
-		return err
-	}
-	if !tx.Migrator().HasTable(&RemoteOutboundConnection{}) ||
-		!tx.Migrator().HasTable(&RemoteOutboundSubscription{}) ||
-		!tx.Migrator().HasTable(&RemoteOutboundGroupConnection{}) ||
-		!tx.Migrator().HasTable(&RemoteOutboundGroup{}) {
-		return nil
-	}
-	return annotateManagedOutboundMetadata(tx, ids, tags, byID, byTag)
+// MetadataTargets indexes the outbounds participating in a metadata projection.
+// Row lookup prefers a matching nonzero ID and falls back to the observed tag.
+type MetadataTargets struct {
+	IDs   []uint
+	Tags  []string
+	byID  map[uint]map[string]any
+	byTag map[string]map[string]any
 }
 
-func outboundMetadataTargets(outbounds []map[string]interface{}) ([]uint, []string, map[uint]map[string]interface{}, map[string]map[string]interface{}) {
+func IndexOutboundMetadata(outbounds []map[string]any) MetadataTargets {
 	ids := make([]uint, 0, len(outbounds))
 	tags := make([]string, 0, len(outbounds))
 	byID := map[uint]map[string]interface{}{}
@@ -41,77 +28,39 @@ func outboundMetadataTargets(outbounds []map[string]interface{}) ([]uint, []stri
 			byTag[tag] = outbounds[index]
 		}
 	}
-	return ids, tags, byID, byTag
+	return MetadataTargets{IDs: ids, Tags: tags, byID: byID, byTag: byTag}
 }
 
-func annotateMissingOutboundMetadata(tx *gorm.DB, ids []uint, tags []string, byID map[uint]map[string]interface{}, byTag map[string]map[string]interface{}) error {
-	var rows []model.Outbound
-	if err := tx.Model(model.Outbound{}).
-		Where("remote_missing = ?", true).
-		Where("id IN ? OR tag IN ?", ids, tags).
-		Find(&rows).Error; err != nil {
-		return err
+func (targets MetadataTargets) target(id uint, tag string) map[string]any {
+	if match := targets.byID[id]; match != nil {
+		return match
 	}
-	for _, row := range rows {
-		target := byID[row.Id]
-		if target == nil {
-			target = byTag[row.Tag]
-		}
-		if target == nil {
-			continue
-		}
-		appendComponentBadge(target, map[string]string{
-			"labelKey":       "remoteOutbound.missing",
-			"color":          "warning",
-			"variant":        "warning",
-			"vuetifyVariant": "flat",
-		})
-		target["componentNotice"] = firstNonEmpty(row.RemoteMissingSource, row.RemoteMissingReason)
-	}
-	return nil
+	return targets.byTag[tag]
 }
 
-func annotateManagedOutboundMetadata(tx *gorm.DB, ids []uint, tags []string, byID map[uint]map[string]interface{}, byTag map[string]map[string]interface{}) error {
-	var rows []struct {
-		OutboundId       *uint
-		OutboundTag      string
-		ConnectionName   string
-		SubscriptionName string
-		GroupName        string
+func (targets MetadataTargets) AnnotateMissing(id uint, tag, source, reason string) {
+	target := targets.target(id, tag)
+	if target == nil {
+		return
 	}
-	if err := tx.Table("remote_outbound_connections").
-		Select("remote_outbound_connections.outbound_id, remote_outbound_connections.outbound_tag, remote_outbound_connections.name AS connection_name, remote_outbound_subscriptions.name AS subscription_name, remote_outbound_groups.name AS group_name").
-		Joins("LEFT JOIN remote_outbound_subscriptions ON remote_outbound_subscriptions.id = remote_outbound_connections.subscription_id").
-		Joins("LEFT JOIN remote_outbound_group_connections ON remote_outbound_group_connections.connection_id = remote_outbound_connections.id").
-		Joins("LEFT JOIN remote_outbound_groups ON remote_outbound_groups.id = remote_outbound_group_connections.group_id").
-		Where("remote_outbound_connections.synced = ?", true).
-		Where("remote_outbound_connections.outbound_id IN ? OR remote_outbound_connections.outbound_tag IN ?", ids, tags).
-		Scan(&rows).Error; err != nil {
-		return err
+	appendComponentBadge(target, map[string]string{
+		"labelKey": "remoteOutbound.missing", "color": "warning", "variant": "warning", "vuetifyVariant": "flat",
+	})
+	target["componentNotice"] = firstNonEmpty(source, reason)
+}
+
+func (targets MetadataTargets) AnnotateManaged(id uint, tag, group string) {
+	target := targets.target(id, tag)
+	if target == nil {
+		return
 	}
-	for _, row := range rows {
-		target := map[string]interface{}(nil)
-		if row.OutboundId != nil {
-			target = byID[*row.OutboundId]
-		}
-		if target == nil {
-			target = byTag[row.OutboundTag]
-		}
-		if target == nil {
-			continue
-		}
-		appendComponentBadge(target, map[string]string{
-			"labelKey":       "remoteOutbound.managedOutbound",
-			"color":          "info",
-			"variant":        "secondary",
-			"vuetifyVariant": "tonal",
-		})
-		target["componentDeleteHintKey"] = "remoteOutbound.deleteManagedOutboundWarning"
-		if row.GroupName != "" {
-			target["remoteOutboundGroups"] = appendUniqueStringInterface(target["remoteOutboundGroups"], row.GroupName)
-		}
+	appendComponentBadge(target, map[string]string{
+		"labelKey": "remoteOutbound.managedOutbound", "color": "info", "variant": "secondary", "vuetifyVariant": "tonal",
+	})
+	target["componentDeleteHintKey"] = "remoteOutbound.deleteManagedOutboundWarning"
+	if group != "" {
+		target["remoteOutboundGroups"] = appendUniqueStringInterface(target["remoteOutboundGroups"], group)
 	}
-	return nil
 }
 
 func uintFromInterface(value interface{}) uint {
